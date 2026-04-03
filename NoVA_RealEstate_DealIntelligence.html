@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NoVA Real Estate Deal Intelligence</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f0f4f8; color: #222; }
+
+  .header { background: #1F3864; color: white; padding: 20px 32px; display: flex; justify-content: space-between; align-items: center; }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+  .header p { font-size: 13px; opacity: 0.75; margin-top: 4px; }
+  .badge { background: #2E75B6; color: white; font-size: 11px; padding: 4px 10px; border-radius: 4px; font-weight: 600; }
+
+  .controls { background: white; padding: 16px 32px; border-bottom: 1px solid #e0e0e0; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .controls label { font-size: 13px; color: #555; font-weight: 600; }
+  select, input[type=range] { font-size: 13px; padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; background: white; }
+  .filter-group { display: flex; align-items: center; gap: 8px; }
+  .range-val { font-size: 13px; font-weight: 600; color: #1F3864; min-width: 60px; }
+  .analyze-btn { background: #1F3864; color: white; border: none; padding: 8px 20px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; margin-left: auto; }
+  .analyze-btn:hover { background: #2E75B6; }
+
+  .summary-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 20px 32px; }
+  .stat-card { background: white; border-radius: 8px; padding: 16px 20px; border-left: 4px solid #2E75B6; }
+  .stat-card .num { font-size: 26px; font-weight: 700; color: #1F3864; }
+  .stat-card .lbl { font-size: 12px; color: #888; margin-top: 4px; }
+  .stat-card.green { border-left-color: #2d7d2d; }
+  .stat-card.green .num { color: #2d7d2d; }
+  .stat-card.amber { border-left-color: #b87a00; }
+  .stat-card.amber .num { color: #b87a00; }
+  .stat-card.red { border-left-color: #c0392b; }
+  .stat-card.red .num { color: #c0392b; }
+
+  .main { padding: 0 32px 32px; }
+  .section-title { font-size: 16px; font-weight: 700; color: #1F3864; margin: 20px 0 12px; display: flex; align-items: center; gap: 8px; }
+  .section-title span { background: #1F3864; color: white; font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+
+  .listings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+
+  .card { background: white; border-radius: 8px; overflow: hidden; border: 1px solid #e0e0e0; transition: box-shadow 0.2s; }
+  .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+  .card-top { padding: 16px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: flex-start; }
+  .card-addr { font-size: 14px; font-weight: 700; color: #1F3864; }
+  .card-zip { font-size: 12px; color: #888; margin-top: 2px; }
+  .deal-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 12px; white-space: nowrap; }
+  .deal-badge.hot { background: #e8f5e9; color: #2d7d2d; }
+  .deal-badge.fair { background: #fff3e0; color: #b87a00; }
+  .deal-badge.overpriced { background: #fdecea; color: #c0392b; }
+
+  .card-prices { padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; background: #f9fafb; }
+  .price-item { text-align: center; }
+  .price-item .val { font-size: 15px; font-weight: 700; color: #1F3864; }
+  .price-item .key { font-size: 10px; color: #999; margin-top: 2px; text-transform: uppercase; }
+
+  .score-bar-wrap { padding: 12px 16px 0; }
+  .score-label { display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-bottom: 4px; }
+  .score-bar { height: 8px; background: #e0e0e0; border-radius: 4px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 4px; transition: width 0.6s; }
+
+  .card-details { padding: 12px 16px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .detail { font-size: 12px; color: #666; }
+  .detail strong { color: #333; }
+
+  .ai-box { margin: 12px 16px 16px; background: #f0f4ff; border-left: 3px solid #2E75B6; padding: 10px 12px; border-radius: 0 6px 6px 0; }
+  .ai-box .ai-label { font-size: 10px; font-weight: 700; color: #2E75B6; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .ai-box .ai-text { font-size: 12px; color: #444; line-height: 1.5; }
+
+  .chart-section { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+  .chart-title { font-size: 14px; font-weight: 700; color: #1F3864; margin-bottom: 16px; }
+  .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 12px; }
+  .bar-label { font-size: 12px; color: #555; width: 120px; text-align: right; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 24px; background: #f0f0f0; border-radius: 4px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 11px; font-weight: 600; color: white; transition: width 0.8s; }
+  .bar-val { font-size: 12px; color: #555; width: 80px; flex-shrink: 0; }
+
+  .footer { background: #1F3864; color: rgba(255,255,255,0.6); text-align: center; padding: 16px; font-size: 12px; margin-top: 32px; }
+  .footer strong { color: white; }
+
+  @media (max-width: 600px) {
+    .summary-bar { grid-template-columns: 1fr 1fr; }
+    .controls { flex-direction: column; align-items: flex-start; }
+    .header { flex-direction: column; align-items: flex-start; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>NoVA Real Estate Deal Intelligence</h1>
+    <p>AI-powered undervaluation scoring for Northern Virginia listings</p>
+  </div>
+  <div class="badge">AI-Enabled MVP</div>
+</div>
+
+<div class="controls">
+  <div class="filter-group">
+    <label>Zip Code</label>
+    <select id="zipFilter">
+      <option value="all">All Areas</option>
+      <option value="20147">20147 — Ashburn</option>
+      <option value="20165">20165 — Cascades</option>
+      <option value="20170">20170 — Herndon</option>
+      <option value="22182">22182 — Tysons/Vienna</option>
+      <option value="20191">20191 — Reston</option>
+      <option value="22102">22102 — McLean</option>
+      <option value="20148">20148 — Broadlands</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label>Deal Score ≥</label>
+    <input type="range" id="scoreFilter" min="0" max="100" value="0" step="5">
+    <span class="range-val" id="scoreVal">0</span>
+  </div>
+  <div class="filter-group">
+    <label>Property Type</label>
+    <select id="typeFilter">
+      <option value="all">All Types</option>
+      <option value="Single Family">Single Family</option>
+      <option value="Townhouse">Townhouse</option>
+      <option value="Condo">Condo</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label>Sort By</label>
+    <select id="sortFilter">
+      <option value="score">Deal Score</option>
+      <option value="discount">Discount %</option>
+      <option value="price">List Price</option>
+      <option value="dom">Days on Market</option>
+    </select>
+  </div>
+  <button class="analyze-btn" onclick="runAnalysis()">Refresh Analysis</button>
+</div>
+
+<div class="summary-bar" id="summaryBar"></div>
+
+<div class="main">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:8px;">
+    <div class="chart-section">
+      <div class="chart-title">Average Deal Score by Zip Code</div>
+      <div class="bar-chart" id="zipChart"></div>
+    </div>
+    <div class="chart-section">
+      <div class="chart-title">Listings by Deal Category</div>
+      <div class="bar-chart" id="catChart"></div>
+    </div>
+  </div>
+
+  <div class="section-title">Active Listings <span id="listingCount">0</span></div>
+  <div class="listings-grid" id="listingsGrid"></div>
+</div>
+
+<div class="footer">
+  <strong>NoVA Deal Intelligence</strong> — Built by Ajita Shrivastava &nbsp;|&nbsp;
+  Agentic analytics prototype combining comparable sales analysis with AI-powered deal reasoning &nbsp;|&nbsp;
+  Data is representative of Northern Virginia market conditions
+</div>
+
+<script>
+const listings = [
+  { id:1, addr:"22847 Hawthorn Creek Dr", zip:"20147", city:"Ashburn", type:"Single Family", beds:4, baths:3, sqft:2850, listPrice:675000, estValue:745000, dom:8, taxes:7200, hoa:180, lat:39.043, lng:-77.487, comp1:720000, comp2:758000, comp3:740000 },
+  { id:2, addr:"44291 Silkwood Ter", zip:"20147", city:"Ashburn", type:"Townhouse", beds:3, baths:2.5, sqft:1980, listPrice:520000, estValue:538000, dom:22, taxes:5800, hoa:220, lat:39.041, lng:-77.481 },
+  { id:3, addr:"1803 Pine Valley Dr", zip:"20165", city:"Cascades", type:"Single Family", beds:5, baths:4, sqft:3400, listPrice:889000, estValue:910000, dom:5, taxes:9100, hoa:95, lat:39.056, lng:-77.404 },
+  { id:4, addr:"11803 Democracy Dr", zip:"20165", city:"Cascades", type:"Condo", beds:2, baths:2, sqft:1120, listPrice:389000, estValue:415000, dom:31, taxes:4200, hoa:385, lat:39.054, lng:-77.399 },
+  { id:5, addr:"2041 Colts Neck Rd", zip:"20191", city:"Reston", type:"Townhouse", beds:3, baths:3.5, sqft:2200, listPrice:610000, estValue:648000, dom:14, taxes:6500, hoa:150, lat:38.952, lng:-77.354 },
+  { id:6, addr:"11990 Market St #402", zip:"20191", city:"Reston", type:"Condo", beds:1, baths:1, sqft:820, listPrice:345000, estValue:352000, dom:44, taxes:3800, hoa:510, lat:38.958, lng:-77.358 },
+  { id:7, addr:"8421 Old Courthouse Rd", zip:"22182", city:"Vienna/Tysons", type:"Single Family", beds:5, baths:4.5, sqft:4100, listPrice:1150000, estValue:1280000, dom:9, taxes:12800, hoa:0, lat:38.919, lng:-77.234 },
+  { id:8, addr:"8820 Ladue Ln", zip:"22182", city:"Vienna/Tysons", type:"Single Family", beds:4, baths:3, sqft:2950, listPrice:980000, estValue:970000, dom:3, taxes:10200, hoa:0, lat:38.921, lng:-77.231 },
+  { id:9, addr:"1609 Anderson Rd", zip:"22102", city:"McLean", type:"Single Family", beds:6, baths:5, sqft:5200, listPrice:1850000, estValue:1920000, dom:18, taxes:19500, hoa:0, lat:38.946, lng:-77.171 },
+  { id:10, addr:"7700 Leesburg Pike #1A", zip:"22102", city:"McLean", type:"Condo", beds:2, baths:2, sqft:1350, listPrice:545000, estValue:558000, dom:27, taxes:5900, hoa:620, lat:38.940, lng:-77.164 },
+  { id:11, addr:"13241 Stone Crest Dr", zip:"20170", city:"Herndon", type:"Single Family", beds:4, baths:3, sqft:2700, listPrice:699000, estValue:728000, dom:6, taxes:7400, hoa:120, lat:38.969, lng:-77.386 },
+  { id:12, addr:"700 Michigan Ave #310", zip:"20170", city:"Herndon", type:"Condo", beds:2, baths:1, sqft:990, listPrice:298000, estValue:289000, dom:52, taxes:3100, hoa:440, lat:38.967, lng:-77.383 },
+  { id:13, addr:"42880 Meander Crossing Ct", zip:"20148", city:"Broadlands", type:"Single Family", beds:5, baths:4, sqft:3650, listPrice:920000, estValue:998000, dom:11, taxes:9800, hoa:200, lat:39.028, lng:-77.516 },
+  { id:14, addr:"21712 Ferncroft Ter", zip:"20148", city:"Broadlands", type:"Townhouse", beds:3, baths:2.5, sqft:2050, listPrice:555000, estValue:568000, dom:19, taxes:5900, hoa:190, lat:39.031, lng:-77.511 },
+  { id:15, addr:"43600 Whelp Ct", zip:"20148", city:"Broadlands", type:"Single Family", beds:4, baths:3.5, sqft:3100, listPrice:870000, estValue:852000, dom:4, taxes:9200, hoa:200, lat:39.027, lng:-77.519 },
+  { id:16, addr:"12007 Sunrise Valley Dr", zip:"20191", city:"Reston", type:"Single Family", beds:4, baths:3, sqft:2600, listPrice:760000, estValue:810000, dom:16, taxes:8100, hoa:75, lat:38.955, lng:-77.361 },
+];
+
+function calcScore(l) {
+  const discount = (l.estValue - l.listPrice) / l.estValue;
+  const discountScore = Math.min(discount * 400, 50);
+  const domScore = l.dom <= 7 ? 20 : l.dom <= 14 ? 15 : l.dom <= 30 ? 8 : 0;
+  const pricePerSqft = l.listPrice / l.sqft;
+  const estPerSqft = l.estValue / l.sqft;
+  const psqftScore = pricePerSqft < estPerSqft ? Math.min((estPerSqft - pricePerSqft) / estPerSqft * 200, 20) : 0;
+  const hoaScore = l.hoa === 0 ? 10 : l.hoa < 200 ? 7 : l.hoa < 400 ? 3 : 0;
+  const raw = discountScore + domScore + psqftScore + hoaScore;
+  return Math.max(0, Math.min(100, Math.round(raw)));
+}
+
+function getDealCategory(score) {
+  if (score >= 65) return { label: "Hot Deal", cls: "hot" };
+  if (score >= 40) return { label: "Fair Value", cls: "fair" };
+  return { label: "Overpriced", cls: "overpriced" };
+}
+
+function getScoreColor(score) {
+  if (score >= 65) return "#2d7d2d";
+  if (score >= 40) return "#b87a00";
+  return "#c0392b";
+}
+
+function fmt(n) { return "$" + n.toLocaleString(); }
+function pct(a,b) { return ((b-a)/b*100).toFixed(1) + "%"; }
+
+function getAIReasoning(l, score, discount) {
+  const discPct = (discount * 100).toFixed(1);
+  const psqft = (l.listPrice / l.sqft).toFixed(0);
+  const estPsqft = (l.estValue / l.sqft).toFixed(0);
+
+  if (score >= 65) {
+    return `Listed ${discPct}% below estimated market value ($${psqft}/sqft vs. area avg $${estPsqft}/sqft). Fresh listing (${l.dom} days on market) suggests motivated seller or off-market pricing — strong buy signal before price correction.${l.hoa === 0 ? " No HOA adds long-term value." : ""}`;
+  } else if (score >= 40) {
+    return `Priced within ${discPct}% of comparable sales. ${l.dom > 30 ? `Extended ${l.dom}-day DOM may create negotiation leverage — consider offering 2-3% below ask.` : "Appropriately priced for current market conditions."} ${l.hoa > 400 ? `High HOA ($${l.hoa}/mo) adds ~$${(l.hoa*12).toLocaleString()}/year — factor into total cost.` : ""}`;
+  } else {
+    const over = ((l.listPrice - l.estValue) / l.estValue * 100).toFixed(1);
+    return `Listed ${over}% above estimated market value. ${l.dom < 10 ? "New listing — seller likely testing market." : `${l.dom} days on market without price reduction suggests seller anchoring. `}Recommend waiting for price drop or pursuing other listings.`;
+  }
+}
+
+function runAnalysis() {
+  const zipF = document.getElementById('zipFilter').value;
+  const scoreF = parseInt(document.getElementById('scoreFilter').value);
+  const typeF = document.getElementById('typeFilter').value;
+  const sortF = document.getElementById('sortFilter').value;
+
+  let data = listings.map(l => ({
+    ...l,
+    score: calcScore(l),
+    discount: (l.estValue - l.listPrice) / l.estValue
+  }));
+
+  if (zipF !== 'all') data = data.filter(l => l.zip === zipF);
+  if (typeF !== 'all') data = data.filter(l => l.type === typeF);
+  data = data.filter(l => l.score >= scoreF);
+
+  data.sort((a,b) => {
+    if (sortF === 'score') return b.score - a.score;
+    if (sortF === 'discount') return b.discount - a.discount;
+    if (sortF === 'price') return a.listPrice - b.listPrice;
+    if (sortF === 'dom') return a.dom - b.dom;
+    return 0;
+  });
+
+  const hot = data.filter(l => l.score >= 65).length;
+  const fair = data.filter(l => l.score >= 40 && l.score < 65).length;
+  const over = data.filter(l => l.score < 40).length;
+  const avgDiscount = data.length ? (data.reduce((s,l) => s + l.discount, 0) / data.length * 100).toFixed(1) : 0;
+
+  document.getElementById('summaryBar').innerHTML = `
+    <div class="stat-card"><div class="num">${data.length}</div><div class="lbl">Active Listings Analyzed</div></div>
+    <div class="stat-card green"><div class="num">${hot}</div><div class="lbl">Hot Deals (Score ≥ 65)</div></div>
+    <div class="stat-card amber"><div class="num">${fair}</div><div class="lbl">Fair Value (Score 40–64)</div></div>
+    <div class="stat-card red"><div class="num">${over}</div><div class="lbl">Overpriced (Score &lt; 40)</div></div>
+  `;
+
+  // Zip chart
+  const zipGroups = {};
+  listings.forEach(l => {
+    const s = calcScore(l);
+    if (!zipGroups[l.zip]) zipGroups[l.zip] = { scores: [], city: l.city };
+    zipGroups[l.zip].scores.push(s);
+  });
+  const zipData = Object.entries(zipGroups).map(([z,v]) => ({
+    zip: z, city: v.city,
+    avg: Math.round(v.scores.reduce((a,b) => a+b, 0) / v.scores.length)
+  })).sort((a,b) => b.avg - a.avg);
+
+  document.getElementById('zipChart').innerHTML = zipData.map(z => `
+    <div class="bar-row">
+      <div class="bar-label">${z.zip}<br><span style="font-size:10px;color:#aaa">${z.city}</span></div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${z.avg}%;background:${getScoreColor(z.avg)}">${z.avg}</div>
+      </div>
+      <div class="bar-val" style="color:${getScoreColor(z.avg)};font-weight:700">${z.avg}/100</div>
+    </div>
+  `).join('');
+
+  const allScored = listings.map(l => ({...l, score: calcScore(l)}));
+  const hotAll = allScored.filter(l => l.score >= 65).length;
+  const fairAll = allScored.filter(l => l.score >= 40 && l.score < 65).length;
+  const overAll = allScored.filter(l => l.score < 40).length;
+  document.getElementById('catChart').innerHTML = `
+    <div class="bar-row">
+      <div class="bar-label">Hot Deals</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${hotAll/listings.length*100}%;background:#2d7d2d">${hotAll} listings</div></div>
+      <div class="bar-val" style="color:#2d7d2d;font-weight:700">${(hotAll/listings.length*100).toFixed(0)}%</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Fair Value</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${fairAll/listings.length*100}%;background:#b87a00">${fairAll} listings</div></div>
+      <div class="bar-val" style="color:#b87a00;font-weight:700">${(fairAll/listings.length*100).toFixed(0)}%</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Overpriced</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${overAll/listings.length*100}%;background:#c0392b">${overAll} listings</div></div>
+      <div class="bar-val" style="color:#c0392b;font-weight:700">${(overAll/listings.length*100).toFixed(0)}%</div>
+    </div>
+  `;
+
+  document.getElementById('listingCount').textContent = data.length;
+
+  document.getElementById('listingsGrid').innerHTML = data.map(l => {
+    const cat = getDealCategory(l.score);
+    const reasoning = getAIReasoning(l, l.score, l.discount);
+    const discAmt = l.estValue - l.listPrice;
+    return `
+      <div class="card">
+        <div class="card-top">
+          <div>
+            <div class="card-addr">${l.addr}</div>
+            <div class="card-zip">${l.zip} — ${l.city} &nbsp;|&nbsp; ${l.type}</div>
+          </div>
+          <div class="deal-badge ${cat.cls}">${cat.label}</div>
+        </div>
+        <div class="card-prices">
+          <div class="price-item"><div class="val">${fmt(l.listPrice)}</div><div class="key">List Price</div></div>
+          <div class="price-item"><div class="val">${fmt(l.estValue)}</div><div class="key">Est. Value</div></div>
+          <div class="price-item"><div class="val" style="color:${discAmt > 0 ? '#2d7d2d' : '#c0392b'}">${discAmt > 0 ? '-' : '+'}${fmt(Math.abs(discAmt))}</div><div class="key">Discount</div></div>
+        </div>
+        <div class="score-bar-wrap">
+          <div class="score-label"><span>Deal Score</span><span style="color:${getScoreColor(l.score)};font-weight:700">${l.score}/100</span></div>
+          <div class="score-bar"><div class="score-fill" style="width:${l.score}%;background:${getScoreColor(l.score)}"></div></div>
+        </div>
+        <div class="card-details">
+          <div class="detail"><strong>${l.beds}</strong> bed</div>
+          <div class="detail"><strong>${l.baths}</strong> bath</div>
+          <div class="detail"><strong>${l.sqft.toLocaleString()}</strong> sqft</div>
+          <div class="detail"><strong>$${(l.listPrice/l.sqft).toFixed(0)}</strong>/sqft</div>
+          <div class="detail"><strong>${l.dom}</strong> days on market</div>
+          ${l.hoa > 0 ? `<div class="detail">HOA <strong>$${l.hoa}/mo</strong></div>` : '<div class="detail"><strong>No HOA</strong></div>'}
+        </div>
+        <div class="ai-box">
+          <div class="ai-label">AI Deal Analysis</div>
+          <div class="ai-text">${reasoning}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+document.getElementById('scoreFilter').addEventListener('input', function() {
+  document.getElementById('scoreVal').textContent = this.value;
+});
+
+runAnalysis();
+</script>
+</body>
+</html>
